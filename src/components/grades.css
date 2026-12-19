@@ -1,0 +1,38 @@
+.grades-view { display: grid; gap: 16px; min-width: 0; }
+.grades-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grades-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grades-table { min-width: 630px; }
+.grades-table tbody th { color: var(--text); text-align: left; overflow-wrap: anywhere; white-space: normal; }
+.grades-table .grades-partial { display: block; font-size: 11px; }
+.grades-table td strong.warn { color: var(--warn); }
+.grades-table td strong.good { color: var(--good); }
+.grades-content { padding: 0 18px 18px; display: grid; gap: 14px; }
+.grades-sim-notes, .grades-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.grades-sim-period { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--raised); }
+.grades-sim-period p { margin: 0; grid-column: 1 / -1; color: var(--text); font-size: 13px; font-weight: 700; }
+.grades-sim-result { padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--input); }
+.grades-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grades-comparison small { display: block; color: var(--muted); }
+.grades-comparison strong { display: block; font-size: 24px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.grades-sim-result p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+.grades-sim-result .form-error { color: var(--bad); }
+.grades-sim-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grades-sim-foot small { display: inline-flex; align-items: center; gap: 6px; color: var(--quiet); }
+.grades-filter { align-self: start; display: grid; gap: 3px; }
+.grades-filter select { margin-top: 0; }
+.grades-dialog .grades-form { padding: 16px 18px 18px; }
+.grades-form p { margin: 0 0 10px; }
+.grades-form .grades-help { font-size: 12px; color: var(--quiet); margin: 0; }
+@media (max-width: 860px) {
+  .grades-sim-period { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .grades-content { padding-inline: 12px; }
+  .grades-overview { gap: 7px; }
+  .grades-overview .metric { padding-inline: 8px; }
+  .grades-overview .metric-icon { width: 23px; height: 23px; }
+  .grades-overview .metric-icon svg { width: 13px; height: 13px; }
+  .grades-overview .metric-top { font-size: 11px; }
+  .grades-sim-notes { grid-template-columns: minmax(0, 1fr); }
+  .grades-sim-period { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
