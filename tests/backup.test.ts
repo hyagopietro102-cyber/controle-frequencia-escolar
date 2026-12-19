@@ -33,5 +33,5 @@ test('CSV rejeita cabeçalho incorreto, aspas abertas ou abono inválido', () =>
   const csv = toCsv(makeSeed())
   assert.throws(() => fromCsv('aluno,aulas\nHyago,180'))
   assert.throws(() => fromCsv(csv + '"aluno'))
-  assert.throws(() => fromCsv(csv.replace(/"0"(?=\r?\n)/, '"indefinido"')))
+  assert.throws(() => fromCsv(csv.replace(/"0"(?=,"",""\r?\n)/, '"indefinido"')))
 })

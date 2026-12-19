@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, ChartNoAxesColumnIncreasing, CircleCheck, Clock3, GraduationCap, History, Pencil, ShieldCheck, Trash2, Users } from 'lucide-react'
 import type { Absence, Status, StudentRow } from '@/lib/attendance'
-import { classSummary, STATUS } from '@/lib/attendance'
+import { classSummary, STATUS, subjectAbsences } from '@/lib/attendance'
 import type { ReactNode } from 'react'
 
 const pt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
@@ -37,6 +37,7 @@ export function Individual({ row, entries, onEdit, onDelete }: {
   const progress = Math.min(100, Math.max(0, row.percentualFrequencia))
   const difference = row.percentualFrequencia - row.regras.minimoPercentual
   const tone = statusColor(row.status)
+  const subjects = subjectAbsences(entries)
   const excused = entries.reduce((sum, f) => sum + (f.abonada ? f.aulas : 0), 0)
   return <>
     <section className="metric-grid" aria-label="Indicadores individuais">
@@ -63,9 +64,11 @@ export function Individual({ row, entries, onEdit, onDelete }: {
     </section>
     <section className="card history">
       <PanelHead icon={<History size={19} />} title="Histórico de faltas" subtitle="Edite ou exclua os lançamentos deste aluno." />
+      {subjects.length > 0 && <div className="subject-summary"><strong>Faltas por disciplina</strong><span>{subjects.map(s =>
+        <span className="sub-badge" key={s.nome}>{s.nome} · {num(s.aulas)}</span>)}</span></div>}
       {!entries.length ? <Empty title="Sem faltas registradas" text="Os lançamentos deste aluno vão aparecer aqui." /> :
         <div className="table-wrap" role="region" aria-label="Tabela rolável do histórico" tabIndex={0}><table><thead><tr><th>Data</th><th>Disciplina / motivo</th><th>Aulas</th><th>Situação</th><th className="right">Ações</th></tr></thead>
-        <tbody>{entries.map(f => <tr key={f.id}><td>{day(f.data)}</td><td>{f.detalhe || '—'}</td><td>{num(f.aulas)}</td>
+        <tbody>{entries.map(f => <tr key={f.id}><td>{day(f.data)}</td><td>{f.detalhe || (f.periodos ? 'Pela grade' : '—')}{f.periodos && <small className="field-help">{f.periodos.map(p => p.numero + 'ª ' + (p.disciplina || 'sem disciplina')).join(' · ')}</small>}</td><td>{num(f.aulas)}</td>
           <td><span className={'sub-badge ' + (f.abonada ? 'good' : '')}>{f.abonada ? 'Abonada' : 'Contabilizada'}</span></td>
           <td><div className="row-actions"><button className="icon-btn" aria-label={'Editar falta de ' + day(f.data)} onClick={() => onEdit(f)}><Pencil size={16} /></button>
             <button className="icon-btn destructive" aria-label={'Excluir falta de ' + day(f.data)} onClick={() => onDelete(f)}><Trash2 size={16} /></button></div></td>

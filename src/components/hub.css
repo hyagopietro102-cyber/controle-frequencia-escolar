@@ -1,0 +1,29 @@
+.hub-layout { display: grid; gap: 18px; }
+.hub-body { padding: 5px 18px 18px; }
+.hub-grid-2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.hub-inset { padding: 11px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
+.hub-inset > .empty { padding: 10px; }
+.fields textarea { display:block; width:100%; margin-top:5px; padding:8px 9px; background:var(--input); color:var(--text); border:1px solid var(--line); border-radius:8px; resize:vertical; font: inherit; }
+.fields textarea::placeholder { color: var(--quiet); }
+.schedule-grid { border: 1px solid var(--line); border-radius: 10px; }
+.schedule-grid table { min-width: 640px; }
+.schedule-grid td, .schedule-grid th { padding: 7px; }
+.schedule-grid tr:first-child th { border-top: none; }
+.schedule-grid td > input { background: var(--input); border:1px solid var(--line); color:var(--text); border-radius:7px; width:100%; min-height:32px; padding:5px; }
+.hub-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.hub-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:12px; }
+.hub-list strong { color:var(--text); }
+.grade-periods { display:grid; gap:5px; border:1px solid var(--line); background:var(--input); border-radius:9px; padding:7px; }
+.grade-periods legend { color:var(--muted); font-size:11px; padding:0 3px; }
+.grade-periods label { display:flex; align-items:center; gap:7px; padding:4px; color:var(--text); cursor:pointer; }
+.grade-periods input { accent-color:var(--accent); }
+.grade-periods .slot-num { min-width:24px; color:var(--accent); font-size:11px; }
+.missed-card { margin: 0 13px 13px; padding: 10px; border: 1px solid var(--line); background:var(--raised); border-radius: 10px; }
+.missed-card h3 { margin:0 0 5px; font-size:13px; }
+.missed-card p, .missed-card li { font-size:11px; color:var(--muted); }
+.missed-card p, .missed-card ul { margin:0; }
+.missed-card ul { display:grid; gap:5px; list-style:none; padding:0; }
+.missed-card li strong { display:block; color:var(--text); }
+.subject-summary { padding:10px 18px; color:var(--muted); border-top:1px solid var(--line); font-size:12px; }
+.subject-summary > span { display:flex; gap:6px; flex-wrap:wrap; margin-top:5px; }
+@media(max-width:660px) { .hub-body { padding-inline:12px; } .hub-grid-2 { gap:8px; } }

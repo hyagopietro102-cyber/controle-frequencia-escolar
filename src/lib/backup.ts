@@ -1,4 +1,6 @@
-import type { Book, Rules } from './attendance'
+import { validateDailyAttendance, type Absence, type Book, type Rules } from './attendance'
+import { readHub } from './hub'
+import { SLOTS, type Period } from './schedule'
 
 export const STORAGE_KEY = 'frequencia:book:v1'
 export const FILE_LIMIT = 5 * 1024 * 1024
@@ -15,7 +17,7 @@ export function isValidDate(date: unknown): date is string {
 }
 
 export function readBook(raw: unknown): Book {
-  if (!record(raw) || raw.versao !== 1 || !str(raw.turma, 40) || !record(raw.regras)
+  if (!record(raw) || (raw.versao !== 1 && raw.versao !== 2) || !str(raw.turma, 40) || !record(raw.regras)
     || !Array.isArray(raw.alunos) || !Array.isArray(raw.faltas)) {
     throw new Error('Formato de backup inválido ou versão não compatível.')
   }
@@ -26,8 +28,8 @@ export function readBook(raw: unknown): Book {
   const rules: Rules = { totalAulasAno, minimoPercentual, aulasPorDia }
   const students = new Set<string>()
   const entries = new Set<string>()
-  return {
-    versao: 1, turma: turma.trim(), regras: rules,
+  const result: Book = {
+    versao: raw.versao, turma: turma.trim(), regras: rules,
     alunos: alunos.map((x: unknown, i: number) => {
       if (!record(x) || !str(x.id, 100) || students.has(x.id) || !str(x.nome, 100)
         || (x.totalAulasAno !== undefined && !integer(x.totalAulasAno, 1, 10000))) {
@@ -36,19 +38,33 @@ export function readBook(raw: unknown): Book {
       students.add(x.id)
       return { id: x.id, nome: x.nome.trim(), ...(x.totalAulasAno === undefined ? {} : { totalAulasAno: x.totalAulasAno }) }
     }),
-    faltas: faltas.map((x: unknown, i: number) => {
+    faltas: faltas.map((x: unknown, i: number): Absence => {
       if (!record(x) || !str(x.id, 100) || entries.has(x.id) || !str(x.alunoId, 100)
         || !students.has(x.alunoId) || !isValidDate(x.data) || !integer(x.aulas, 1, 10000)
         || !str(x.detalhe, 250, false) || typeof x.abonada !== 'boolean') {
         throw new Error('Falta inválida, repetida ou sem aluno na posição ' + (i + 1) + '.')
       }
       entries.add(x.id)
-      return { id: x.id, alunoId: x.alunoId, data: x.data, aulas: x.aulas, detalhe: x.detalhe, abonada: x.abonada }
+      return { id: x.id, alunoId: x.alunoId, data: x.data, aulas: x.aulas, detalhe: x.detalhe, abonada: x.abonada,
+        ...(x.periodos === undefined ? {} : { periodos: readPeriods(x.periodos, x.aulas) }) }
     }),
   }
+  validateDailyAttendance(result.faltas)
+  if (raw.versao === 2) result.hub = readHub(raw.hub, students)
+  return result
 }
 
-const columns = ['tipo','versao','turma','aluno_id','nome','total_aulas_ano','minimo_percentual','aulas_por_dia','falta_id','data','aulas','disciplina_motivo','abonada']
+function readPeriods(value: unknown, total: number): Period[] {
+  if (!Array.isArray(value) || !value.length || value.length !== total || value.length > SLOTS) throw new Error('A quantidade de aulas não coincide com os horários lançados.')
+  const unique = new Set<number>()
+  return value.map((x: unknown) => {
+    if (!record(x) || !integer(x.numero, 1, SLOTS) || unique.has(x.numero) || !str(x.disciplina, 90, false)) throw new Error('Aula da grade inválida ou repetida.')
+    unique.add(x.numero)
+    return { numero: x.numero, disciplina: x.disciplina.trim() }
+  }).sort((a,b) => a.numero - b.numero)
+}
+
+const oldColumns = ['tipo','versao','turma','aluno_id','nome','total_aulas_ano','minimo_percentual','aulas_por_dia','falta_id','data','aulas','disciplina_motivo','abonada']
 const dangerous = /^[\s\uFEFF]*[=+\-@\t\r\n]|^[\t\r\n]/
 function encodeCell(value: string | number) {
   let s = String(value)
@@ -57,12 +73,15 @@ function encodeCell(value: string | number) {
 }
 const decodeCell = (s: string) => s.startsWith("'") && (s[1] === "'" || dangerous.test(s.slice(1))) ? s.slice(1) : s
 
+const columns = [...oldColumns, 'periodos_json', 'hub_json']
+
 export function toCsv(book: Book) {
   const { turma, regras: r } = book
   const rows: (string | number)[][] = [
-    columns, ['turma',1,turma,'','',r.totalAulasAno,r.minimoPercentual,r.aulasPorDia,'','','','',''],
-    ...book.alunos.map(a => ['aluno','','',a.id,a.nome,a.totalAulasAno ?? '','','','','','','','']),
-    ...book.faltas.map(f => ['falta','','',f.alunoId,'','','','',f.id,f.data,f.aulas,f.detalhe,f.abonada ? 1 : 0]),
+    columns, ['turma',book.versao,turma,'','',r.totalAulasAno,r.minimoPercentual,r.aulasPorDia,'','','','','','',book.hub ? JSON.stringify(book.hub) : ''],
+    ...book.alunos.map(a => ['aluno','','',a.id,a.nome,a.totalAulasAno ?? '','','','','','','','','','']),
+    ...book.faltas.map(f => ['falta','','',f.alunoId,'','','','',f.id,f.data,f.aulas,f.detalhe,f.abonada ? 1 : 0,
+      f.periodos ? JSON.stringify(f.periodos) : '', '']),
   ]
   return '\uFEFF' + rows.map(row => row.map(encodeCell).join(',')).join('\r\n') + '\r\n'
 }
@@ -97,17 +116,18 @@ function parseCsv(raw: string) {
 const parseNumeric = (s: string) => s.trim() === '' ? NaN : Number(s.trim().replace(',', '.'))
 export function fromCsv(raw: string): Book {
   const [header, ...rows] = parseCsv(raw)
-  if (!header || header.length !== columns.length || !columns.every((c, i) => c === header[i])) {
+  const expected = header?.length === oldColumns.length ? oldColumns : columns
+  if (!header || header.length !== expected.length || !expected.every((c, i) => c === header[i])) {
     throw new Error('Use o cabeçalho do CSV exportado por este aplicativo.')
   }
-  if (rows.some(row => row.length !== columns.length)) throw new Error('Há uma linha com número incorreto de colunas.')
+  if (rows.some(row => row.length !== expected.length)) throw new Error('Há uma linha com número incorreto de colunas.')
   const meta = rows.filter(r => r[0] === 'turma')
   if (meta.length !== 1 || rows.some(r => !['turma','aluno','falta'].includes(r[0]))) {
     throw new Error('CSV sem uma turma válida ou com tipos de linha desconhecidos.')
   }
   const [,versao,turma,,,total,minimo,porDia] = meta[0]
   return readBook({
-    versao: parseNumeric(versao), turma,
+    versao: parseNumeric(versao), turma, ...(meta[0][14] ? { hub: parsePayload(meta[0][14]) } : {}),
     regras: { totalAulasAno: parseNumeric(total), minimoPercentual: parseNumeric(minimo), aulasPorDia: parseNumeric(porDia) },
     alunos: rows.filter(r => r[0] === 'aluno').map(r => ({
       id: r[3], nome: r[4], totalAulasAno: r[5] === '' ? undefined : parseNumeric(r[5]),
@@ -115,6 +135,12 @@ export function fromCsv(raw: string): Book {
     faltas: rows.filter(r => r[0] === 'falta').map(r => ({
       alunoId: r[3], id: r[8], data: r[9], aulas: parseNumeric(r[10]), detalhe: r[11],
       abonada: r[12] === '1' ? true : r[12] === '0' ? false : undefined,
+      ...(r[13] ? { periodos: parsePayload(r[13]) } : {}),
     })),
   })
+}
+
+function parsePayload(text: string): unknown {
+  try { return JSON.parse(text) }
+  catch { throw new Error('Dados da grade ou do Hub inválidos dentro do CSV.') }
 }

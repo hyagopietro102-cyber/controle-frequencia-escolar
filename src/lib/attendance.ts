@@ -1,11 +1,14 @@
+import type { HubData } from './hub'
+import type { Period } from './schedule'
+
 export const STATUS = ['Seguro', 'Atenção', 'Risco'] as const
 export type Status = typeof STATUS[number]
 export type Theme = 'dark' | 'light' | 'system'
 export interface Rules { totalAulasAno: number; minimoPercentual: number; aulasPorDia: number }
 export interface Student { id: string; nome: string; totalAulasAno?: number }
-export interface Absence { id: string; alunoId: string; data: string; aulas: number; detalhe: string; abonada: boolean }
+export interface Absence { id: string; alunoId: string; data: string; aulas: number; detalhe: string; abonada: boolean; periodos?: Period[] }
 export interface Book {
-  versao: 1; turma: string; regras: Rules; alunos: Student[]; faltas: Absence[]
+  versao: 1 | 2; hub?: HubData; turma: string; regras: Rules; alunos: Student[]; faltas: Absence[]
 }
 export const DEFAULT_RULES: Rules = { totalAulasAno: 1250, minimoPercentual: 75, aulasPorDia: 6 }
 export const DIAS_POR_SEMANA = 5
@@ -56,4 +59,37 @@ export function makeSeed(): Book {
       data: '2026-11-10', aulas, abonada: false, detalhe: i ? 'Saldo inicial fictício' : 'Saldo inicial do boletim 2026',
     })),
   }
+}
+
+export function validateDailyAttendance(entries: readonly Absence[]) {
+  const groups = new Map<string, { manual: boolean; slots: Set<number> }>()
+  for (const entry of entries) {
+    const key = JSON.stringify([entry.alunoId, entry.data])
+    const group = groups.get(key) ?? { manual: false, slots: new Set<number>() }
+    groups.set(key, group)
+    if (!entry.periodos) {
+      if (group.slots.size) throw new Error('Já há faltas pela grade nessa data. Edite o histórico para evitar dupla contagem.')
+      group.manual = true
+      continue
+    }
+    if (group.manual) throw new Error('Já há um lançamento manual nessa data. Edite o histórico para evitar dupla contagem.')
+    for (const period of entry.periodos) {
+      if (group.slots.has(period.numero)) throw new Error('Alguma das aulas selecionadas já foi lançada nessa data.')
+      group.slots.add(period.numero)
+    }
+  }
+}
+
+export function subjectAbsences(entries: readonly Absence[]) {
+  const subjects = new Map<string, { nome: string; aulas: number }>()
+  for (const entry of entries) {
+    if (entry.abonada) continue
+    for (const period of entry.periodos ?? []) {
+      const nome = period.disciplina || 'Sem disciplina definida'
+      const key = nome.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase()
+      const previous = subjects.get(key)
+      subjects.set(key, { nome: previous?.nome ?? nome, aulas: (previous?.aulas ?? 0) + 1 })
+    }
+  }
+  return [...subjects.values()].sort((a,b) => b.aulas - a.aulas || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
