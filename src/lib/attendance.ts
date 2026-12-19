@@ -8,7 +8,7 @@ export interface Book {
   versao: 1; turma: string; regras: Rules; alunos: Student[]; faltas: Absence[]
 }
 export const DEFAULT_RULES: Rules = { totalAulasAno: 1250, minimoPercentual: 75, aulasPorDia: 6 }
-export const AULAS_POR_SEMANA = 5
+export const DIAS_POR_SEMANA = 5
 
 export function calculateAttendance({ totalAulasAno, minimoPercentual, aulasPorDia }: Readonly<Rules>, totalFaltas: number) {
   const percentualFrequencia = ((totalAulasAno - totalFaltas) / totalAulasAno) * 100
