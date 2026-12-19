@@ -170,7 +170,13 @@ tbody tr:hover { background: var(--raised); }
 .chart-track > i { display: block; height: 100%; border-radius: 99px; background: currentColor; }
 .chart-plot { position: absolute; z-index: 1; top: 0; bottom: 32px; left: calc(var(--label) + var(--gap)); right: calc(var(--value) + var(--gap)); pointer-events: none; }
 .chart-marker { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--text); }
-.chart-axis > div { display: flex; justify-content: space-between; color: var(--quiet); font-size: 10px; }
+.chart-axis > div { position: relative; height: 1em; color: var(--quiet); font-size: 10px; }
+.chart-axis > div span { position: absolute; transform: translateX(-50%); }
+.chart-axis > div span:nth-child(1) { left: 0; transform: none; }
+.chart-axis > div span:nth-child(2) { left: 25%; }
+.chart-axis > div span:nth-child(3) { left: 50%; }
+.chart-axis > div span:nth-child(4) { left: 75%; }
+.chart-axis > div span:nth-child(5) { right: 0; transform: none; }
 .chart-legend { align-self: center; display: inline-flex; align-items: center; gap: 6px; color: var(--quiet); font-size: 11px; }
 .chart-legend i { width: 16px; border-top: 2px dashed var(--text); }
 .empty { display: grid; justify-items: center; padding: 24px 14px; text-align: center; color: var(--muted); gap: 6px; }
@@ -232,6 +238,13 @@ dialog[open] { animation: rise .17s ease-out; }
   .chart { --label: 76px; --value: 52px; --gap: 5px; margin-inline: 12px; }
   .chart-row { font-size: 11px; }
   .chart-axis > div { font-size: 8px; }
+  .history table th, .history table td { padding: 8px 4px; font-size: 11px; }
+  .history table th:first-child, .history table td:first-child { padding-left: 9px; }
+  .history table th:last-child, .history table td:last-child { padding-right: 8px; }
+  .history table td:nth-child(2) { min-width: 65px; }
+  .history .row-actions { gap: 1px; flex-wrap: wrap; }
+  .history .icon-btn { width: 30px; min-height: 34px; }
+  .history .sub-badge { padding: 3px 5px; font-size: 10px; }
   .bottom { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {

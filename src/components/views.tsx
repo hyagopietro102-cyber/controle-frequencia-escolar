@@ -61,10 +61,10 @@ export function Individual({ row, entries, onEdit, onDelete }: {
           <>{pct(Math.abs(difference)).replace('%',' p.p.')} {difference >= 0 ? 'acima' : 'abaixo'} do mínimo exigido.</>}</p>
       </div>
     </section>
-    <section className="card">
+    <section className="card history">
       <PanelHead icon={<History size={19} />} title="Histórico de faltas" subtitle="Edite ou exclua os lançamentos deste aluno." />
       {!entries.length ? <Empty title="Sem faltas registradas" text="Os lançamentos deste aluno vão aparecer aqui." /> :
-        <div className="table-wrap"><table><thead><tr><th>Data</th><th>Disciplina / motivo</th><th>Aulas</th><th>Situação</th><th className="right">Ações</th></tr></thead>
+        <div className="table-wrap" role="region" aria-label="Tabela rolável do histórico" tabIndex={0}><table><thead><tr><th>Data</th><th>Disciplina / motivo</th><th>Aulas</th><th>Situação</th><th className="right">Ações</th></tr></thead>
         <tbody>{entries.map(f => <tr key={f.id}><td>{day(f.data)}</td><td>{f.detalhe || '—'}</td><td>{num(f.aulas)}</td>
           <td><span className={'sub-badge ' + (f.abonada ? 'good' : '')}>{f.abonada ? 'Abonada' : 'Contabilizada'}</span></td>
           <td><div className="row-actions"><button className="icon-btn" aria-label={'Editar falta de ' + day(f.data)} onClick={() => onEdit(f)}><Pencil size={16} /></button>
@@ -105,8 +105,8 @@ export function ClassView({ rows, minimum, filter, setFilter, onEdit, onDelete, 
           const value = e.target.value
           if (value === 'Todos' || STATUS.some(status => status === value)) setFilter(value as Status | 'Todos')
         }}><option>Todos</option>{STATUS.map(s => <option key={s}>{s}</option>)}</select></label>} />
-      {visible.length ? <div className="table-wrap"><table><thead><tr><th>Aluno</th><th>Frequência</th><th>Faltas</th><th>Margem</th><th>Status</th><th className="right">Ações</th></tr></thead>
-        <tbody>{visible.map(r => <tr key={r.id}><td><button className="student-link" onClick={() => onOpen(r.id)}><span className="avatar">{initials(r.nome)}</span>{r.nome}</button></td>
+      {visible.length ? <div className="table-wrap" role="region" aria-label="Tabela rolável da turma" tabIndex={0}><table><thead><tr><th>Aluno</th><th>Frequência</th><th>Faltas</th><th>Margem</th><th>Status</th><th className="right">Ações</th></tr></thead>
+        <tbody>{visible.map(r => <tr key={r.id}><td><button className="student-link" onClick={() => onOpen(r.id)}><span className="avatar" aria-hidden="true">{initials(r.nome)}</span>{r.nome}</button></td>
           <td><strong>{pct(r.percentualFrequencia)}</strong></td><td>{num(r.totalFaltas)}</td><td>{num(r.faltasRestantes)} aulas</td><td><Badge status={r.status} /></td>
           <td><div className="row-actions"><button className="icon-btn" aria-label={'Editar ' + r.nome} onClick={() => onEdit(r)}><Pencil size={16} /></button>
             <button className="icon-btn destructive" aria-label={'Excluir ' + r.nome} onClick={() => onDelete(r)}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table></div>
